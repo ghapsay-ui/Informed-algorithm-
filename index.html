@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surigao City Pathfinding Visualizer v2.1 - OPTIMIZED</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.1em;
+            margin-bottom: 6px;
+        }
+        
+        header p {
+            font-size: 1.0em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            padding: 18px 25px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .control-item label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.9em;
+        }
+        
+        .control-item select {
+            padding: 8px 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .control-item select:hover {
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: auto;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-greedy {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-greedy:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn-astar {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-astar:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        .btn-reset {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-reset:hover {
+            background: #5a6268;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 2.3fr 0.7fr;
+            gap: 10px;
+            padding: 15px 20px 20px 20px;
+        }
+        
+        .map-container {
+            height: 720px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .progress-overlay {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 18px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+            text-align: center;
+        }
+        
+        .progress-overlay.active {
+            display: block;
+        }
+        
+        .progress-title {
+            font-weight: 700;
+            font-size: 1.0em;
+            margin-bottom: 4px;
+        }
+        
+        .progress-step {
+            font-size: 0.9em;
+            color: #555;
+        }
+        
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            max-height: 720px;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 12px 12px 10px 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border-left: 4px solid #ddd;
+            font-size: 0.9em;
+        }
+        
+        .result-card.greedy {
+            border-left-color: #f5576c;
+        }
+        
+        .result-card.astar {
+            border-left-color: #00f2fe;
+        }
+        
+        .result-card.sld {
+            border-left-color: #6c5ce7;
+        }
+
+        .result-card h3 {
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+        
+        .result-card.greedy h3 {
+            color: #f5576c;
+        }
+        
+        .result-card.astar h3 {
+            color: #00a0fe;
+        }
+        
+        .result-card.sld h3 {
+            color: #6c5ce7;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .metric-value {
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        
+        .expansion-list {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 6px;
+            padding: 6px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .expansion-item {
+            padding: 6px;
+            margin-bottom: 4px;
+            background: white;
+            border-radius: 5px;
+            font-size: 0.85em;
+            border-left: 3px solid #667eea;
+            transition: all 0.3s;
+        }
+        
+        .expansion-item.current {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            transform: scale(1.02);
+        }
+        
+        .expansion-item.relaxed {
+            background: #d1ecf1;
+            border-left-color: #17a2b8;
+            animation: relaxPulse 0.6s ease;
+        }
+        
+        @keyframes relaxPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .not-used {
+            text-decoration: line-through;
+            opacity: 0.5;
+            font-size: 0.9em;
+        }
+  
+        .sld-list {
+            max-height: 260px;
+            overflow-y: auto;
+            padding: 4px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+  
+        .sld-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 4px;
+            font-size: 0.82em;
+        }
+  
+        .sld-row:nth-child(odd) {
+            background: #ffffff;
+        }
+  
+        .legend {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 0.8em;
+        }
+        
+        .legend h4 {
+            margin-bottom: 6px;
+            color: #2c3e50;
+            font-size: 0.95em;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.7;
+            }
+        }
+        
+        .pulse-marker {
+            animation: pulse 1s ease-in-out infinite;
+        }
+        
+        @keyframes relaxFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .relax-flash {
+            animation: relaxFlash 0.6s ease;
+        }
+
+/* 
+======================================================================== 
+           DEVELOPER TOOLS PANEL - Road Builder UI
+======================================================================== 
+*/
+        .dev-tools-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 380px;
+            background: rgba(30, 30, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            z-index: 2000;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease;
+        }
+ 
+        .dev-tools-panel.collapsed {
+            transform: translateX(calc(100% - 50px));
+        }
+
+        .dev-tools-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 12px 16px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+ 
+        .dev-tools-header h3 {
+            margin: 0;
+            font-size: 0.95em;
+            font-weight: 600;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+ 
+        .dev-tools-header h3::before {
+            content: '🛠️';
+            font-size: 1.1em;
+        }
+
+        .collapse-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+ 
+        .collapse-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+ 
+        .dev-tools-body {
+            padding: 16px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+ 
+        .dev-tools-panel.collapsed .dev-tools-body {
+            display: none;
+        }
+ 
+        .dev-section {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+ 
+        .dev-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+ 
+        .dev-section-label {
+            font-size: 0.8em;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+ 
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+        }
+ 
+        .toggle-switch input[type="checkbox"] {
+            display: none;
+        }
+ 
+        .toggle-slider {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #444;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+ 
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+ 
+        input[type="checkbox"]:checked + .toggle-slider {
+            background: #667eea;
+        }
+ 
+        input[type="checkbox"]:checked + .toggle-slider::before {
+            transform: translateX(24px);
+        }
+ 
+        .toggle-label {
+            font-size: 0.9em;
+            color: #e0e0e0;
+        }
+ 
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid #666;
+        }
+ 
+        .status-indicator.idle {
+            border-left-color: #888;
+        }
+ 
+        .status-indicator.drawing {
+            border-left-color: #4caf50;
+            animation: statusPulse 2s ease-in-out infinite;
+        }
+ 
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #888;
+        }
+ 
+        .status-indicator.drawing .status-dot {
+            background: #4caf50;
+            animation: dotPulse 1.5s ease-in-out infinite;
+        }
+ 
+        .status-text {
+            font-size: 0.85em;
+            color: #ccc;
+        }
+ 
+        .status-indicator.drawing .status-text {
+            color: #4caf50;
+            font-weight: 600;
+        }
+ 
+        @keyframes statusPulse {
+            0%, 100% { background: rgba(76, 175, 80, 0.1); }
+            50% { background: rgba(76, 175, 80, 0.2); }
+        }
+ 
+        @keyframes dotPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+        }
+ 
+        .info-box {
+            padding: 10px 12px;
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 3px solid #ffc107;
+            border-radius: 4px;
+            font-size: 0.8em;
+            color: #ffecb3;
+            line-height: 1.5;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+ 
+        .dev-btn {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+ 
+        .dev-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .dev-btn-undo {
+            background: #ff9800;
+            color: white;
+        }
+ 
+        .dev-btn-undo:hover:not(:disabled) {
+            background: #fb8c00;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.4);
+        }
+ 
+        .dev-btn-clear {
+            background: #f44336;
+            color: white;
+        }
+ 
+        .dev-btn-clear:hover:not(:disabled) {
+            background: #e53935;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
+        }
+ 
+        .dev-btn-finish {
+            background: #4caf50;
+            color: white;
+        }
+
+        .dev-btn-finish:hover:not(:disabled) {
+            background: #43a047;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
+        }
+ 
+        .btn-icon {
+            font-size: 1em;
+        }
+ 
+        .point-counter {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            font-size: 0.85em;
+            margin-top: 8px;
+        }
+ 
+        .point-counter-label {
+            color: #aaa;
+        }
+ 
+        .point-counter-value {
+            color: #4caf50;
+            font-weight: 700;
+        }
+ 
+        .output-area {
+            background: #1a1a1a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 0.75em;
+            line-height: 1.6;
+            color: #81c784;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+ 
+        .output-area:empty::before {
+            content: '// Click points on the map to trace a road...\n// The coordinate array will appear here.';
+            color: #666;
+            font-style: italic;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+ 
+        .copy-btn {
+            padding: 4px 10px;
+            background: rgba(103, 126, 234, 0.2);
+            border: 1px solid #667eea;
+            color: #667eea;
+            border-radius: 4px;
+            font-size: 0.75em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+ 
+        .copy-btn:hover {
+            background: rgba(103, 126, 234, 0.3);
+            transform: translateY(-1px);
+        }
+ 
+        .copy-btn.copied {
+            background: #4caf50;
+            border-color: #4caf50;
+            color: white;
+        }
+ 
+        .dev-tools-body::-webkit-scrollbar,
+        .output-area::-webkit-scrollbar {
+            width: 6px;
+        }
+ 
+        .dev-tools-body::-webkit-scrollbar-track,
+        .output-area::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+ 
+        .dev-tools-body::-webkit-scrollbar-thumb,
+        .output-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+ 
+        .dev-tools-body::-webkit-scrollbar-thumb:hover,
+        .output-area::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+ 
+        @media (max-width: 1200px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+            .map-container {
+                height: 600px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗺️ Surigao City Pathfinding Visualizer v2.1</h1>
+            <p>27 Selected Barangays – A* Search vs Greedy Best-First Search + Road Builder Tool | OPTIMIZED with Decrease-Key</p>
+        </header>
+        
+        <div class="controls">
+            <div class="control-group">
+                <div class="control-item">
+                    <label for="startNode">Start Barangay:</label>
+                    <select id="startNode"></select>
+                </div>
+                
+                <div class="control-item">
+                    <label>Goal Barangay:</label>
+                    <select disabled>
+                        <option>Taft (Pob.) 🎯</option>
+                    </select>
+                </div>
+                
+                <button class="btn-greedy" id="btnGreedy">
+                    🔍 Run Greedy Best-First
+                </button>
+                
+                <button class="btn-astar" id="btnAstar">
+                    ⭐ Run A* Search
+                </button>
+                
+                <button class="btn-reset" onclick="resetVisualization()">
+                    🔄 Reset
+                </button>
+            </div>
+        </div>
+        
+        <div class="content-wrapper">
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="progress-overlay" id="progressOverlay">
+                    <div class="progress-title" id="progressTitle"></div>
+                    <div class="progress-step" id="progressStep"></div>
+                </div>
+
+                <!-- Developer Tools Panel -->
+                <div class="dev-tools-panel" id="devToolsPanel">
+                    <div class="dev-tools-header">
+                        <h3>Developer Tools</h3>
+                        <button class="collapse-btn" id="collapseBtn">◀</button>
+                    </div>
+                    
+                    <div class="dev-tools-body">
+                        <div class="dev-section">
+                            <div class="dev-section-label">Road Builder Mode</div>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="roadBuilderToggle">
+                                <label for="roadBuilderToggle" class="toggle-slider"></label>
+                                <span class="toggle-label">Enable Road Builder</span>
+                            </div>
+                        </div>
+                        
+                        <div class="dev-section">
+                            <div class="dev-section-label">Status</div>
+                            <div class="status-indicator idle" id="builderStatus">
+                                <span class="status-dot"></span>
+                                <span class="status-text">Mode: Idle</span>
+                            </div>
+                            <div class="point-counter" id="pointCounter" style="display: none;">
+                                <span class="point-counter-label">Points Traced:</span>
+                                <span class="point-counter-value" id="pointCount">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="dev-section">
+                            <div class="info-box">
+                                📌 <strong>How to use:</strong><br>
+                                1. Enable Road Builder above<br>
+                                2. Click points on the map to trace a road<br>
+                                3. Click "Finish Path" to generate the array
+                            </div>
+                        </div>
+                        
+                        <div class="dev-section">
+                            <div class="dev-section-label">Actions</div>
+                            <div class="action-buttons">
+                                <button class="dev-btn dev-btn-undo" id="btnUndo" disabled>
+                                    <span class="btn-icon">↶</span>
+                                    Undo Last Point
+                                </button>
+                                <button class="dev-btn dev-btn-clear" id="btnClear" disabled>
+                                    <span class="btn-icon">✕</span>
+                                    Clear Line
+                                </button>
+                                <button class="dev-btn dev-btn-finish" id="btnFinish" disabled>
+                                    <span class="btn-icon">✓</span>
+                                    Finish Path
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="dev-section">
+                            <div class="output-header">
+                                <div class="dev-section-label" style="margin-bottom: 0;">Generated Array</div>
+                                <button class="copy-btn" id="btnCopy" style="display: none;">
+                                    📋 Copy
+                                </button>
+                            </div>
+                            <div class="output-area" id="outputArea"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-panel">
+                <div class="result-card greedy" id="greedyResults" style="display:none;">
+                    <h3>🔍 Greedy Best-First Search</h3>
+                    <div id="greedyMetrics"></div>
+                    <div class="expansion-list" id="greedyExpansions"></div>
+                </div>
+
+                <div class="result-card astar" id="astarResults" style="display:none;">
+                    <h3>⭐ A* Search</h3>
+                    <div id="astarMetrics"></div>
+                    <div class="expansion-list" id="astarExpansions"></div>
+                </div>
+ 
+                <div class="result-card sld" id="sldPanel">
+                    <h3>📏 SLD to Taft (Pob.)</h3>
+                    <div class="sld-list" id="sldList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="legend">
+        <h4>Legend</h4>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ff4444;"></div>
+            <span>Start Node</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #00ff00;"></div>
+            <span>Goal Node</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffaa00;"></div>
+            <span>Exploring</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #888888;"></div>
+            <span>Visited</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #17a2b8;"></div>
+            <span>Relaxed (A*)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #f5576c;"></div>
+            <span>Greedy Path</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #00f2fe;"></div>
+            <span>A* Path</span>
+        </div>
+    </div>
+  
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        /*******************************************************************************
+         * SURIGAO CITY PATHFINDING VISUALIZER v2.1 - OPTIMIZED VERSION
+         * 
+         * Features:
+         * - Greedy Best-First Search Algorithm
+         * - A* Search Algorithm with Edge Relaxation
+         * - OPTIMIZED MinHeap with Decrease-Key Operation
+         * - Curved Road Geometry Support
+         * - Road Builder Tool for Manual Tracing
+         * - Real-time Animation with SVG Path Tracing
+         * 
+         * Optimizations Applied:
+         * - Index-mapped MinHeap for O(1) node lookups
+         * - Decrease-key operation eliminates duplicate entries
+         * - Heap size guaranteed ≤ V (number of nodes)
+         * - Improved space complexity from O(V + E) to O(V)
+         *******************************************************************************/
+
+        // Animation timing
+        const STEP_DELAY = 1200;
+        const PATH_SEG_DELAY = 900;
+
+        // 27 Selected Barangays with GPS coordinates
+        const barangays = {
+            "Alegria": { lat: 9.5, lon: 125.6 },
+            "Anomar": { lat: 9.7712, lon: 125.4673 },
+            "Balibayon": { lat: 9.7797, lon: 125.4414 },
+            "Cagniog": { lat: 9.7619, lon: 125.5045 },
+            "Canlanipa (Pob.)": { lat: 9.7759, lon: 125.4928 },
+            "Capalayan": { lat: 9.74, lon: 125.55 },
+            "Ipil": { lat: 9.7922, lon: 125.4396 },
+            "Libuac": { lat: 9.7766, lon: 125.419 },
+            "Lipata": { lat: 9.8128, lon: 125.4553 },
+            "Luna (Pob.)": { lat: 9.7671, lon: 125.4833 },
+            "Mabini": { lat: 9.7212, lon: 125.4449 },
+            "Mabua": { lat: 9.8098, lon: 125.4409 },
+            "Mapawa": { lat: 9.7182, lon: 125.5255 },
+            "Mat-i": { lat: 9.7182, lon: 125.4768 },
+            "Punta Bilar": { lat: 9.8227, lon: 125.4443 },
+            "Quezon": { lat: 9.7479, lon: 125.4548 },
+            "Rizal": { lat: 9.78, lon: 125.45 },
+            "Sabang": { lat: 9.79, lon: 125.46 },
+            "San Juan (Pob.)": { lat: 9.7904, lon: 125.4839 },
+            "San Roque": { lat: 9.782, lon: 125.4326 },
+            "Serna": { lat: 9.7243, lon: 125.4832 },
+            "Silop": { lat: 9.7876, lon: 125.4627 },
+            "Sukailang": { lat: 9.67, lon: 125.5 },
+            "Taft (Pob.)": { lat: 9.7847, lon: 125.4975 },
+            "Togbongon": { lat: 9.76, lon: 125.48 },
+            "Trinidad": { lat: 9.7042, lon: 125.459 },
+            "Washington (Pob.)": { lat: 9.7843, lon: 125.4887 }
+        };
+
+        // SLD heuristic values to goal (Taft Pob.)
+        const heuristic = {
+            'Alegria': 33.592199,
+            'Anomar': 3.633854,
+            'Balibayon': 6.172429,
+            'Cagniog': 2.648746,
+            'Canlanipa (Pob.)': 1.105775,
+            'Capalayan': 7.602915,
+            'Ipil': 6.399037,
+            'Libuac': 8.648956,
+            'Lipata': 5.580689,
+            'Luna (Pob.)': 2.500246,
+            'Mabini': 9.115009,
+            'Mabua': 6.800922,
+            'Mapawa': 8.005848,
+            'Mat-i': 7.734602,
+            'Punta Bilar': 7.199546,
+            'Quezon': 6.216051,
+            'Rizal': 5.231135,
+            'Sabang': 4.151166,
+            'San Juan (Pob.)': 1.619423,
+            'San Roque': 7.117937,
+            'Serna': 6.896578,
+            'Silop': 3.826887,
+            'Sukailang': 12.757001,
+            'Taft (Pob.)': 0.000000,
+            'Togbongon': 3.349750,
+            'Trinidad': 9.895747,
+            'Washington (Pob.)': 0.965307
+        };
+
+        // Road network with curved geometry support
+        const roadNetworkData = {
+            "Taft (Pob.)": [
+                {
+                    "neighbor": "Washington (Pob.)",
+                    "distance": 1.2,
+                    "geometry": [
+                        [9.78470, 125.49750],
+                        [9.78465, 125.49650],
+                        [9.78455, 125.49550],
+                        [9.78445, 125.49450],
+                        [9.78435, 125.49350],
+                        [9.78430, 125.49100],
+                        [9.78430, 125.48870]
+                    ]
+                },
+                {
+                    "neighbor": "San Juan (Pob.)",
+                    "distance": 2.0,
+                    "geometry": [
+                        [9.78470, 125.49750],
+                        [9.78550, 125.49600],
+                        [9.78700, 125.49300],
+                        [9.78800, 125.49100],
+                        [9.78900, 125.48800],
+                        [9.79040, 125.48390]
+                    ]
+                },
+                {"neighbor": "Canlanipa (Pob.)", "distance": 1.4},
+                {"neighbor": "Cagniog", "distance": 3.2},
+                {"neighbor": "Sabang", "distance": 2.5}
+            ],
+            "Washington (Pob.)": [
+                {
+                    "neighbor": "Taft (Pob.)",
+                    "distance": 1.2,
+                    "geometry": [
+                        [9.78430, 125.48870],
+                        [9.78430, 125.49100],
+                        [9.78435, 125.49350],
+                        [9.78445, 125.49450],
+                        [9.78455, 125.49550],
+                        [9.78465, 125.49650],
+                        [9.78470, 125.49750]
+                    ]
+                },
+                {"neighbor": "San Juan (Pob.)", "distance": 1.8},
+                {"neighbor": "Luna (Pob.)", "distance": 2.6},
+                {"neighbor": "Rizal", "distance": 4.5},
+                {"neighbor": "Ipil", "distance": 3.2}
+            ],
+            "San Juan (Pob.)": [
+                {"neighbor": "Washington (Pob.)", "distance": 1.8},
+                {
+                    "neighbor": "Taft (Pob.)",
+                    "distance": 2.0,
+                    "geometry": [
+                        [9.79040, 125.48390],
+                        [9.78900, 125.48800],
+                        [9.78800, 125.49100],
+                        [9.78700, 125.49300],
+                        [9.78550, 125.49600],
+                        [9.78470, 125.49750]
+                    ]
+                },
+                {"neighbor": "Punta Bilar", "distance": 8.5},
+                {"neighbor": "Rizal", "distance": 5.2},
+                {"neighbor": "Lipata", "distance": 6.8}
+            ],
+            "Luna (Pob.)": [
+                {"neighbor": "Washington (Pob.)", "distance": 2.6},
+                {"neighbor": "Rizal", "distance": 4.8},
+                {"neighbor": "Cagniog", "distance": 3.5},
+                {"neighbor": "Togbongon", "distance": 5.2}
+            ],
+            "Canlanipa (Pob.)": [
+                {"neighbor": "Taft (Pob.)", "distance": 1.4},
+                {"neighbor": "Cagniog", "distance": 2.8},
+                {"neighbor": "Rizal", "distance": 3.2},
+                {"neighbor": "Sabang", "distance": 2.3}
+            ],
+            "Cagniog": [
+                {"neighbor": "Taft (Pob.)", "distance": 3.2},
+                {"neighbor": "Luna (Pob.)", "distance": 3.5},
+                {"neighbor": "Canlanipa (Pob.)", "distance": 2.8},
+                {"neighbor": "Togbongon", "distance": 2.9},
+                {"neighbor": "Sabang", "distance": 1.8}
+            ],
+            "Ipil": [
+                {"neighbor": "Washington (Pob.)", "distance": 3.2},
+                {"neighbor": "Sabang", "distance": 1.9},
+                {"neighbor": "Mabua", "distance": 3.4},
+                {"neighbor": "Anomar", "distance": 5.8}
+            ],
+            "Lipata": [
+                {"neighbor": "San Juan (Pob.)", "distance": 6.8},
+                {"neighbor": "Punta Bilar", "distance": 3.2},
+                {"neighbor": "Rizal", "distance": 4.5},
+                {"neighbor": "Balibayon", "distance": 5.2}
+            ],
+            "Mabua": [
+                {"neighbor": "Ipil", "distance": 3.4},
+                {"neighbor": "Sabang", "distance": 2.2},
+                {"neighbor": "Anomar", "distance": 3.9},
+                {"neighbor": "Mabini", "distance": 4.7}
+            ],
+            "Punta Bilar": [
+                {"neighbor": "San Juan (Pob.)", "distance": 8.5},
+                {"neighbor": "Rizal", "distance": 6.5},
+                {"neighbor": "Lipata", "distance": 3.2},
+                {"neighbor": "Balibayon", "distance": 4.8}
+            ],
+            "Rizal": [
+                {"neighbor": "Washington (Pob.)", "distance": 4.5},
+                {"neighbor": "San Juan (Pob.)", "distance": 5.2},
+                {"neighbor": "Luna (Pob.)", "distance": 4.8},
+                {"neighbor": "Canlanipa (Pob.)", "distance": 3.2},
+                {"neighbor": "Punta Bilar", "distance": 6.5},
+                {"neighbor": "Lipata", "distance": 4.5}
+            ],
+            "Sabang": [
+                {"neighbor": "Taft (Pob.)", "distance": 2.5},
+                {"neighbor": "Canlanipa (Pob.)", "distance": 2.3},
+                {"neighbor": "Cagniog", "distance": 1.8},
+                {"neighbor": "Ipil", "distance": 1.9},
+                {"neighbor": "Mabua", "distance": 2.2},
+                {"neighbor": "Togbongon", "distance": 2.4}
+            ],
+            "Togbongon": [
+                {"neighbor": "Luna (Pob.)", "distance": 5.2},
+                {"neighbor": "Cagniog", "distance": 2.9},
+                {"neighbor": "Sabang", "distance": 2.4},
+                {"neighbor": "Mat-i", "distance": 9.5}
+            ],
+            "Alegria": [
+                {"neighbor": "Silop", "distance": 3.2}
+            ],
+            "Anomar": [
+                {"neighbor": "Ipil", "distance": 5.8},
+                {"neighbor": "Mabua", "distance": 3.9},
+                {"neighbor": "Mabini", "distance": 2.9},
+                {"neighbor": "Balibayon", "distance": 2.8},
+                {"neighbor": "Capalayan", "distance": 4.2}
+            ],
+            "Balibayon": [
+                {"neighbor": "Lipata", "distance": 5.2},
+                {"neighbor": "Punta Bilar", "distance": 4.8},
+                {"neighbor": "Anomar", "distance": 2.8},
+                {"neighbor": "Mabini", "distance": 3.7}
+            ],
+            "Capalayan": [
+                {"neighbor": "Anomar", "distance": 4.2},
+                {"neighbor": "Mapawa", "distance": 2.6},
+                {"neighbor": "Silop", "distance": 6.7}
+            ],
+            "Libuac": [
+                {"neighbor": "Trinidad", "distance": 5.5}
+            ],
+            "Mabini": [
+                {"neighbor": "Anomar", "distance": 2.9},
+                {"neighbor": "Balibayon", "distance": 3.7},
+                {"neighbor": "Mabua", "distance": 4.7},
+                {"neighbor": "Mapawa", "distance": 4.5}
+            ],
+            "Mapawa": [
+                {"neighbor": "Capalayan", "distance": 2.6},
+                {"neighbor": "Mabini", "distance": 4.5}
+            ],
+            "Mat-i": [
+                {"neighbor": "Togbongon", "distance": 9.5}
+            ],
+            "Silop": [
+                {"neighbor": "Alegria", "distance": 3.2},
+                {"neighbor": "Capalayan", "distance": 6.7}
+            ],
+            "Sukailang": [
+                {"neighbor": "Togbongon", "distance": 4.5},
+                {"neighbor": "Cagniog", "distance": 5.2}
+            ],
+            "Trinidad": [
+                {"neighbor": "Mat-i", "distance": 6.8},
+                {"neighbor": "Libuac", "distance": 5.5}
+            ],
+            "Quezon": [
+                {"neighbor": "Mat-i", "distance": 3.5},
+                {"neighbor": "Serna", "distance": 4.2}
+            ],
+            "Serna": [
+                {"neighbor": "Quezon", "distance": 4.2},
+                {"neighbor": "Luna (Pob.)", "distance": 5.8}
+            ],
+            "San Roque": [
+                {"neighbor": "Ipil", "distance": 4.8},
+                {"neighbor": "Balibayon", "distance": 5.5}
+            ]
+        };
+
+        const roadNetwork = {};
+        for (const [key, value] of Object.entries(roadNetworkData)) {
+            roadNetwork[key] = value;
+        }
+
+        const goal = "Taft (Pob.)";
+        let map, markers = {}, polylines = [], animationLayers = [];
+        let isAnimating = false;
+        let relaxationEvents = [];
+
+        // Dev Mode State
+        let isDevMode = false;
+        let tempGeometry = [];
+        let tempMarkers = [];
+        let tempPolyline = null;
+
+        // Populate start dropdown
+        const startSelect = document.getElementById('startNode');
+        Object.keys(barangays).sort().forEach(name => {
+            if (name !== goal) {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                startSelect.appendChild(option);
+            }
+        });
+
+/*******************************************************************************
+         * GEOMETRY HELPER FUNCTION
+         *******************************************************************************/
+
+        function getEdgeGeometry(fromNode, toNode) {
+            if (roadNetwork[fromNode]) {
+                const edge = roadNetwork[fromNode].find(e => e.neighbor === toNode);
+                if (edge && edge.geometry) {
+                    if (Array.isArray(edge.geometry) && edge.geometry.length > 0) {
+                        const isValid = edge.geometry.every(coord =>
+                            Array.isArray(coord) && coord.length === 2 &&
+                            typeof coord[0] === 'number' && typeof coord[1] === 'number'
+                        );
+                        if (isValid) return edge.geometry;
+                    }
+                }
+            }
+            
+            const fromCoords = barangays[fromNode];
+            const toCoords = barangays[toNode];
+            
+            if (!fromCoords || !toCoords) return [];
+            
+            return [[fromCoords.lat, fromCoords.lon], [toCoords.lat, toCoords.lon]];
+        }
+
+/*******************************************************************************
+         * MAP INITIALIZATION
+         *******************************************************************************/
+
+        function initMap() {
+            map = L.map('map').setView([9.78, 125.50], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Draw barangay markers
+            Object.keys(barangays).forEach(name => {
+                const coords = barangays[name];
+                const isGoal = name === goal;
+                const color = isGoal ? 'green' : 'blue';
+                const icon = createMarkerIcon(color, 15);
+                
+                const marker = L.marker([coords.lat, coords.lon], { icon: icon })
+                    .bindPopup(`<b>${name}</b><br>SLD to Goal: ${heuristic[name].toFixed(3)} km`)
+                    .addTo(map);
+                
+                markers[name] = marker;
+            });
+            
+            // Draw road network
+            Object.keys(roadNetwork).forEach(from => {
+                roadNetwork[from].forEach(edge => {
+                    const to = edge.neighbor;
+                    const pathCoordinates = getEdgeGeometry(from, to);
+                    
+                    if (pathCoordinates.length >= 2) {
+                        L.polyline(pathCoordinates, {
+                            color: '#cccccc',
+                            weight: 1.5,
+                            opacity: 0.4,
+                            smoothFactor: 1.0,
+                            lineCap: 'round',
+                            lineJoin: 'round'
+                        }).addTo(map);
+                    }
+                });
+            });
+            
+            // Populate SLD panel
+            const sldList = document.getElementById('sldList');
+            const entries = Object.entries(heuristic).sort((a, b) => a[1] - b[1]);
+            entries.forEach(([name, dist]) => {
+                const row = document.createElement('div');
+                row.className = 'sld-row';
+                row.innerHTML = `<span>${name}</span><span>${dist.toFixed(2)} km</span>`;
+                sldList.appendChild(row);
+            });
+            
+            initializeMapClickHandling();
+            setupMarkerInteractions();
+        }
+
+        function createMarkerIcon(color, size) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background-color: ${color}; width: ${size}px; height: ${size}px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [size, size]
+            });
+        }
+
+        function createPulsingIcon(color, size) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div class="pulse-marker" style="background-color: ${color}; width: ${size}px; height: ${size}px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 10px rgba(255,170,0,0.6);"></div>`,
+                iconSize: [size, size]
+            });
+        }
+
+/*******************************************************************************
+         * OPTIMIZED MIN-HEAP PRIORITY QUEUE WITH DECREASE-KEY OPERATION
+         *******************************************************************************/
+
+        class MinHeap {
+            constructor() {
+                this.heap = [];
+                this.indexMap = new Map();  // Maps node name → heap index
+            }
+            
+            push(item) {
+                // Check if node already exists
+                if (this.indexMap.has(item.node)) {
+                    console.warn(`⚠️ Node ${item.node} already in heap. Use decreaseKey instead.`);
+                    return;
+                }
+                
+                const index = this.heap.length;
+                this.heap.push(item);
+                this.indexMap.set(item.node, index);
+                this.bubbleUp(index);
+            }
+            
+            pop() {
+                if (this.heap.length === 0) return null;
+                
+                const min = this.heap[0];
+                this.indexMap.delete(min.node);
+                
+                const end = this.heap.pop();
+                
+                if (this.heap.length > 0) {
+                    this.heap[0] = end;
+                    this.indexMap.set(end.node, 0);
+                    this.bubbleDown(0);
+                }
+                
+                return min;
+            }
+            
+            /**
+             * DECREASE-KEY OPERATION
+             * Updates the priority (f-value) of a node already in the heap
+             */
+            decreaseKey(nodeName, newF, newG, newPath, newParent) {
+                if (!this.indexMap.has(nodeName)) {
+                    console.error(`❌ Cannot decrease key: node ${nodeName} not in heap`);
+                    return false;
+                }
+                
+                const index = this.indexMap.get(nodeName);
+                const oldF = this.heap[index].f;
+                
+                // Validate that we're actually decreasing the key
+                if (newF >= oldF) {
+                    console.warn(`⚠️ Warning: New f-value ${newF.toFixed(3)} is not less than old ${oldF.toFixed(3)}`);
+                }
+                
+                // Update the node's data
+                this.heap[index].f = newF;
+                this.heap[index].cost = newG;
+                this.heap[index].path = newPath;
+                this.heap[index].parent = newParent;
+                
+                // Since we decreased the key, bubble up (not down)
+                this.bubbleUp(index);
+                
+                return true;
+            }
+            
+            /**
+             * Check if a node exists in the heap
+             */
+            contains(nodeName) {
+                return this.indexMap.has(nodeName);
+            }
+            
+            /**
+             * Get the current f-value of a node in the heap
+             */
+            getFValue(nodeName) {
+                if (!this.indexMap.has(nodeName)) return null;
+                const index = this.indexMap.get(nodeName);
+                return this.heap[index].f;
+            }
+            
+            bubbleUp(index) {
+                while (index > 0) {
+                    const parentIndex = Math.floor((index - 1) / 2);
+                    
+                    if (this.heap[index].f >= this.heap[parentIndex].f) break;
+                    
+                    // Swap elements
+                    [this.heap[index], this.heap[parentIndex]] = [this.heap[parentIndex], this.heap[index]];
+                    
+                    // Update index map
+                    this.indexMap.set(this.heap[index].node, index);
+                    this.indexMap.set(this.heap[parentIndex].node, parentIndex);
+                    
+                    index = parentIndex;
+                }
+            }
+            
+            bubbleDown(index) {
+                const length = this.heap.length;
+                
+                while (true) {
+                    let smallest = index;
+                    const left = 2 * index + 1;
+                    const right = 2 * index + 2;
+                    
+                    if (left < length && this.heap[left].f < this.heap[smallest].f) {
+                        smallest = left;
+                    }
+                    
+                    if (right < length && this.heap[right].f < this.heap[smallest].f) {
+                        smallest = right;
+                    }
+                    
+                    if (smallest === index) break;
+                    
+                    // Swap elements
+                    [this.heap[index], this.heap[smallest]] = [this.heap[smallest], this.heap[index]];
+                    
+                    // Update index map
+                    this.indexMap.set(this.heap[index].node, index);
+                    this.indexMap.set(this.heap[smallest].node, smallest);
+                    
+                    index = smallest;
+                }
+            }
+            
+            isEmpty() {
+                return this.heap.length === 0;
+            }
+            
+            size() {
+                return this.heap.length;
+            }
+            
+            // Debug method
+            validate() {
+                // Verify heap property
+                for (let i = 0; i < this.heap.length; i++) {
+                    const leftIdx = 2 * i + 1;
+                    const rightIdx = 2 * i + 2;
+                    
+                    if (leftIdx < this.heap.length && this.heap[i].f > this.heap[leftIdx].f) {
+                        console.error(`❌ Heap property violated at index ${i} (left child)`);
+                        return false;
+                    }
+                    if (rightIdx < this.heap.length && this.heap[i].f > this.heap[rightIdx].f) {
+                        console.error(`❌ Heap property violated at index ${i} (right child)`);
+                        return false;
+                    }
+                }
+                
+                // Verify index map consistency
+                for (let i = 0; i < this.heap.length; i++) {
+                    const node = this.heap[i].node;
+                    if (this.indexMap.get(node) !== i) {
+                        console.error(`❌ Index map inconsistent for node ${node}`);
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+        }
+
+/*******************************************************************************
+         * PATHFINDING ALGORITHMS
+         *******************************************************************************/
+
+        // Greedy Best-First Search
+        function greedyBestFirstSearch(start) {
+            console.log('═'.repeat(60));
+            console.log('🔍 GREEDY BEST-FIRST SEARCH STARTED');
+            console.log(`   Start: ${start} → Goal: ${goal}`);
+            console.log('═'.repeat(60));
+            
+            const frontier = new MinHeap();
+            frontier.push({
+                node: start,
+                path: [start],
+                cost: 0,
+                f: heuristic[start],  // f = h(n) only
+                parent: null
+            });
+            
+            const visited = new Set();
+            const expansions = [];
+            
+            while (!frontier.isEmpty()) {
+                const {node: current, path, cost, f, parent} = frontier.pop();
+                
+                if (visited.has(current)) continue;
+                
+                expansions.push({
+                    node: current,
+                    f: f,
+                    h: heuristic[current],
+                    g: cost,
+                    path: [...path],
+                    parent: parent
+                });
+                
+                visited.add(current);
+                
+                console.log(`   Expanding: ${current} | h(n) = ${f.toFixed(3)} | g(n) = ${cost.toFixed(2)}`);
+                
+                if (current === goal) {
+                    console.log('✓'.repeat(60));
+                    console.log(`✓ GREEDY SUCCESS: Found path with cost ${cost.toFixed(2)} km`);
+                    console.log(`  Nodes expanded: ${expansions.length}`);
+                    console.log(`  Final frontier size: ${frontier.size()}`);
+                    console.log('✓'.repeat(60));
+                    return { success: true, path, cost, expansions };
+                }
+                
+                if (roadNetwork[current]) {
+                    roadNetwork[current].forEach(edge => {
+                        if (!visited.has(edge.neighbor) && !frontier.contains(edge.neighbor)) {
+                            frontier.push({
+                                node: edge.neighbor,
+                                path: [...path, edge.neighbor],
+                                cost: cost + edge.distance,
+                                f: heuristic[edge.neighbor],  // Priority = h(n) only
+                                parent: current
+                            });
+                        }
+                    });
+                }
+            }
+            
+            console.log('✗'.repeat(60));
+            console.log(`✗ GREEDY FAILED: No path to ${goal}`);
+            console.log('✗'.repeat(60));
+            return { success: false, path: null, cost: Infinity, expansions };
+        }
+
+        // A* Search with relaxation tracking and decrease-key optimization
+        function aStarSearch(start) {
+            console.log('═'.repeat(60));
+            console.log('⭐ A* SEARCH STARTED (OPTIMIZED with Decrease-Key)');
+            console.log(`   Start: ${start} → Goal: ${goal}`);
+            console.log('═'.repeat(60));
+            
+            const frontier = new MinHeap();
+            frontier.push({
+                node: start,
+                path: [start],
+                cost: 0,
+                f: 0 + heuristic[start],  // f = g + h
+                parent: null
+            });
+            
+            const visited = new Set();
+            const expansions = [];
+            const bestCost = {[start]: 0};
+            relaxationEvents = [];  // Global array for visualization
+            
+            while (!frontier.isEmpty()) {
+                const {node: current, path, cost, f, parent} = frontier.pop();
+                
+                // Skip if already visited
+                if (visited.has(current)) continue;
+                
+                // Record expansion
+                expansions.push({
+                    node: current,
+                    f: f,
+                    g: cost,
+                    h: heuristic[current],
+                    path: [...path],
+                    parent: parent
+                });
+                
+                visited.add(current);
+                
+                console.log(`   Expanding: ${current} | f(n) = ${f.toFixed(3)} | g(n) = ${cost.toFixed(2)} + h(n) = ${heuristic[current].toFixed(3)}`);
+                
+                // Goal check
+                if (current === goal) {
+                    console.log('✓'.repeat(60));
+                    console.log(`✓ A* SUCCESS: Found path with cost ${cost.toFixed(2)} km`);
+                    console.log(`  Nodes expanded: ${expansions.length}`);
+                    console.log(`  Edge relaxations: ${relaxationEvents.length}`);
+                    console.log(`  Final frontier size: ${frontier.size()}`);
+                    console.log(`  Heap valid: ${frontier.validate() ? '✓ YES' : '✗ NO'}`);
+                    
+                    // Compare with theoretical maximum
+                    const totalNodes = Object.keys(barangays).length;
+                    console.log(`  Max possible heap size: ${totalNodes}`);
+                    console.log(`  Heap efficiency: ${((frontier.size() / totalNodes) * 100).toFixed(1)}%`);
+                    console.log('✓'.repeat(60));
+                    
+                    return {
+                        success: true,
+                        path,
+                        cost,
+                        expansions,
+                        relaxations: relaxationEvents
+                    };
+                }
+                
+                // Explore neighbors
+                if (roadNetwork[current]) {
+                    roadNetwork[current].forEach(edge => {
+                        const neighbor = edge.neighbor;
+                        
+                        // Skip visited nodes
+                        if (visited.has(neighbor)) return;
+                        
+                        const newCost = cost + edge.distance;  // g(neighbor)
+                        const newF = newCost + heuristic[neighbor];  // f(neighbor) = g + h
+                        const newPath = [...path, neighbor];
+                        
+                        // Check if this is a better path
+                        const isImprovement = !bestCost[neighbor] || newCost < bestCost[neighbor];
+                        
+                        if (isImprovement) {
+                            const wasRelaxation = bestCost[neighbor] !== undefined;
+                            
+                            // Log relaxation event for visualization
+                            if (wasRelaxation) {
+                                relaxationEvents.push({
+                                    node: neighbor,
+                                    oldCost: bestCost[neighbor],
+                                    newCost: newCost,
+                                    expansionIndex: expansions.length
+                                });
+                                
+                                console.log(`  ⚡ RELAXATION: ${neighbor} | ` +
+                                          `${bestCost[neighbor].toFixed(2)} → ${newCost.toFixed(2)} km | ` +
+                                          `f: ${newF.toFixed(3)}`);
+                            }
+                            
+                            bestCost[neighbor] = newCost;
+                            
+                            // Use decrease-key if node is already in frontier
+                            if (frontier.contains(neighbor)) {
+                                frontier.decreaseKey(neighbor, newF, newCost, newPath, current);
+                            } else {
+                                // First time encountering this node
+                                frontier.push({
+                                    node: neighbor,
+                                    path: newPath,
+                                    cost: newCost,
+                                    f: newF,
+                                    parent: current
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // No path found
+            console.log('✗'.repeat(60));
+            console.log(`✗ A* FAILED: No path to ${goal}`);
+            console.log('✗'.repeat(60));
+            return {
+                success: false,
+                path: null,
+                cost: Infinity,
+                expansions,
+                relaxations: relaxationEvents
+            };
+        }
+
+/*******************************************************************************
+         * ANIMATION & VISUALIZATION
+         *******************************************************************************/
+
+        async function animateSearch(algorithm, result, start, color) {
+            const progressOverlay = document.getElementById('progressOverlay');
+            const progressTitle = document.getElementById('progressTitle');
+            const progressStep = document.getElementById('progressStep');
+            
+            const algorithmName = algorithm === 'greedy' ? 'Greedy Best-First Search' : 'A* Search';
+            progressOverlay.classList.add('active');
+            progressTitle.textContent = algorithmName;
+            progressTitle.style.color = color;
+            
+            const expansionsDiv = document.getElementById(`${algorithm}Expansions`);
+            let expansionHTML = '<h4 style="margin-bottom: 6px;">Expansion Order:</h4>';
+            expansionsDiv.innerHTML = expansionHTML;
+            
+            markers[start].setIcon(createMarkerIcon('#ff4444', 20));
+            
+            // Build relaxation map for A*
+            const relaxationMap = {};
+            if (algorithm === 'astar' && result.relaxations) {
+                result.relaxations.forEach(rel => {
+                    if (!relaxationMap[rel.expansionIndex]) {
+                        relaxationMap[rel.expansionIndex] = [];
+                    }
+                    relaxationMap[rel.expansionIndex].push(rel);
+                });
+            }
+            
+            // Animate each expansion
+            for (let i = 0; i < result.expansions.length; i++) {
+                const exp = result.expansions[i];
+                
+                progressStep.textContent = `Exploring ${exp.node} (${i + 1}/${result.expansions.length})`;
+                
+                // Create expansion list item
+                const expItem = document.createElement('div');
+                expItem.className = 'expansion-item current';
+                expItem.id = `exp-${algorithm}-${i}`;
+                
+                if (algorithm === 'greedy') {
+                    expItem.innerHTML = `
+                        <strong>${i + 1}. ${exp.node}</strong><br>
+                        f(n) = ${exp.f.toFixed(3)} | <span class="not-used">g(n) = ${exp.g.toFixed(2)}</span> + h(n) = ${exp.h.toFixed(3)}
+                    `;
+                } else {
+                    expItem.innerHTML = `
+                        <strong>${i + 1}. ${exp.node}</strong><br>
+                        f(n) = ${exp.f.toFixed(3)} | g(n) = ${exp.g.toFixed(2)} + h(n) = ${exp.h.toFixed(3)}
+                    `;
+                }
+                
+                expansionsDiv.appendChild(expItem);
+                expItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                
+                // Animate marker
+                if (exp.node !== goal && exp.node !== start) {
+                    markers[exp.node].setIcon(createPulsingIcon('#ffaa00', 20));
+                }
+                
+                // Draw exploration edge
+                if (exp.parent) {
+                    const pathCoordinates = getEdgeGeometry(exp.parent, exp.node);
+                    
+                    if (pathCoordinates.length >= 2) {
+                        const explorationLine = L.polyline(pathCoordinates, {
+                            color: '#ffaa00',
+                            weight: 3,
+                            opacity: 0.7,
+                            dashArray: '8, 8',
+                            smoothFactor: 1.0,
+                            lineCap: 'round',
+                            lineJoin: 'round'
+                        }).addTo(map);
+                        
+                        animationLayers.push(explorationLine);
+                        
+                        // Animate SVG path drawing
+                        const pathEl = explorationLine.getElement();
+                        if (pathEl) {
+                            const length = pathEl.getTotalLength();
+                            pathEl.style.strokeDasharray = `${length}`;
+                            pathEl.style.strokeDashoffset = `${length}`;
+                            setTimeout(() => {
+                                pathEl.style.transition = `stroke-dashoffset ${STEP_DELAY}ms linear`;
+                                pathEl.style.strokeDashoffset = '0';
+                            }, 50);
+                        }
+                    }
+                }
+                
+                // Handle A* relaxations
+                if (algorithm === 'astar' && relaxationMap[i]) {
+                    await sleep(STEP_DELAY / 2);
+                    
+                    relaxationMap[i].forEach(rel => {
+                        progressStep.textContent = `⚡ Relaxed ${rel.node}: ${rel.oldCost.toFixed(2)} → ${rel.newCost.toFixed(2)} km`;
+                        
+                        if (markers[rel.node]) {
+                            const marker = markers[rel.node];
+                            const elem = marker.getElement();
+                            if (elem) {
+                                elem.classList.add('relax-flash');
+                                setTimeout(() => elem.classList.remove('relax-flash'), 600);
+                            }
+                            
+                            marker.setIcon(createMarkerIcon('#17a2b8', 20));
+                            
+                            setTimeout(() => {
+                                if (rel.node !== goal && rel.node !== start) {
+                                    marker.setIcon(createMarkerIcon('blue', 15));
+                                }
+                            }, 600);
+                        }
+                    });
+                    
+                    await sleep(STEP_DELAY / 2);
+                }
+                
+                await sleep(STEP_DELAY);
+                
+                // Update marker to "visited" state
+                if (exp.node !== goal && exp.node !== start) {
+                    markers[exp.node].setIcon(createMarkerIcon('#888888', 18));
+                }
+                
+                // Fade out previous exploration line
+                if (animationLayers.length > 0) {
+                    const lastLine = animationLayers[animationLayers.length - 1];
+                    lastLine.setStyle({ color: '#aaaaaa', opacity: 0.3 });
+                }
+                
+                document.getElementById(`exp-${algorithm}-${i}`).classList.remove('current');
+            }
+            
+            // Animate final path
+            if (result.success) {
+                progressStep.textContent = 'Drawing final path...';
+                
+                for (let i = 0; i < result.path.length - 1; i++) {
+                    const from = result.path[i];
+                    const to = result.path[i + 1];
+                    
+                    const pathCoordinates = getEdgeGeometry(from, to);
+                    
+                    if (pathCoordinates.length >= 2) {
+                        const pathLine = L.polyline(pathCoordinates, {
+                            color: color,
+                            weight: 5,
+                            opacity: 0.9,
+                            dashArray: '12, 8',
+                            smoothFactor: 1.0,
+                            lineCap: 'round',
+                            lineJoin: 'round'
+                        }).addTo(map);
+                        
+                        // Animate SVG path drawing
+                        const pathEl = pathLine.getElement();
+                        if (pathEl) {
+                            const length = pathEl.getTotalLength();
+                            pathEl.style.strokeDasharray = `${length}`;
+                            pathEl.style.strokeDashoffset = `${length}`;
+                            setTimeout(() => {
+                                pathEl.style.transition = `stroke-dashoffset ${PATH_SEG_DELAY}ms ease-in-out`;
+                                pathEl.style.strokeDashoffset = '0';
+                            }, 50);
+                        }
+                        
+                        polylines.push(pathLine);
+                        await sleep(PATH_SEG_DELAY);
+                    }
+                }
+                
+                progressStep.textContent = `Path found! Cost: ${result.cost.toFixed(2)} km`;
+            }
+            
+            await sleep(1000);
+            progressOverlay.classList.remove('active');
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+/*******************************************************************************
+         * MAIN EXECUTION FUNCTIONS
+         *******************************************************************************/
+
+        async function runGreedy() {
+            if (!canRunPathfinding()) return;
+            
+            isAnimating = true;
+            disableButtons(true);
+            
+            const start = document.getElementById('startNode').value;
+            const result = greedyBestFirstSearch(start);
+            
+            document.getElementById('greedyResults').style.display = 'block';
+            displayMetrics('greedy', result, start);
+            
+            await animateSearch('greedy', result, start, '#f5576c');
+            
+            isAnimating = false;
+            disableButtons(false);
+        }
+
+        async function runAStar() {
+            if (!canRunPathfinding()) return;
+            
+            isAnimating = true;
+            disableButtons(true);
+            
+            const start = document.getElementById('startNode').value;
+            const result = aStarSearch(start);
+            
+            document.getElementById('astarResults').style.display = 'block';
+            displayMetrics('astar', result, start);
+            
+            await animateSearch('astar', result, start, '#00f2fe');
+            
+            isAnimating = false;
+            disableButtons(false);
+        }
+
+        function displayMetrics(algorithm, result, start) {
+            const metricsDiv = document.getElementById(`${algorithm}Metrics`);
+            
+            const relaxInfo = (algorithm === 'astar' && result.relaxations) ? `
+                <div class="metric">
+                    <span class="metric-label">Edge Relaxations:</span>
+                    <span class="metric-value">${result.relaxations.length}</span>
+                </div>
+            ` : '';
+            
+            metricsDiv.innerHTML = `
+                <div class="metric">
+                    <span class="metric-label">Start:</span>
+                    <span class="metric-value">${start}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Goal:</span>
+                    <span class="metric-value">${goal}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Success:</span>
+                    <span class="metric-value">${result.success ? 'Yes ✓' : 'No ✗'}</span>
+                </div>
+                ${result.success ? `
+                <div class="metric">
+                    <span class="metric-label">Path Length:</span>
+                    <span class="metric-value">${result.path.length} barangays</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Path Cost:</span>
+                    <span class="metric-value">${result.cost.toFixed(2)} km</span>
+                </div>
+                ` : ''}
+                <div class="metric">
+                    <span class="metric-label">Nodes Expanded:</span>
+                    <span class="metric-value">${result.expansions.length}</span>
+                </div>
+                ${relaxInfo}
+            `;
+        }
+
+        function disableButtons(disabled) {
+            document.getElementById('btnGreedy').disabled = disabled;
+            document.getElementById('btnAstar').disabled = disabled;
+            document.getElementById('startNode').disabled = disabled;
+        }
+
+        function resetVisualization() {
+            if (isAnimating) return;
+            
+            // Remove all polylines
+            polylines.forEach(line => map.removeLayer(line));
+            polylines = [];
+            
+            // Remove animation layers
+            animationLayers.forEach(layer => map.removeLayer(layer));
+            animationLayers = [];
+            
+            // Reset markers
+            Object.keys(markers).forEach(name => {
+                const color = name === goal ? 'green' : 'blue';
+                markers[name].setIcon(createMarkerIcon(color, 15));
+            });
+            
+            // Clear results
+            document.getElementById('greedyResults').style.display = 'none';
+            document.getElementById('astarResults').style.display = 'none';
+            document.getElementById('greedyExpansions').innerHTML = '';
+            document.getElementById('astarExpansions').innerHTML = '';
+            document.getElementById('greedyMetrics').innerHTML = '';
+            document.getElementById('astarMetrics').innerHTML = '';
+            
+            relaxationEvents = [];
+        }
+
+/*******************************************************************************
+         * EVENT HANDLING ARCHITECTURE - Dual Mode System
+         *******************************************************************************/
+
+        function initializeMapClickHandling() {
+            map.on('click', function(e) {
+                if (isAnimating) return;
+                
+                if (isDevMode) {
+                    handleRoadBuilderClick(e);
+                    return;
+                }
+                // Otherwise, standard map click (no action in pathfinding mode)
+            });
+        }
+
+        function setupMarkerInteractions() {
+            Object.keys(barangays).forEach(name => {
+                const marker = markers[name];
+                marker.on('click', function(e) {
+                    L.DomEvent.stopPropagation(e);
+                    handleMarkerClick(e, name);
+                });
+            });
+        }
+
+        function handleMarkerClick(e, nodeName) {
+            if (isAnimating) return;
+            
+            if (isDevMode) {
+                const coords = barangays[nodeName];
+                addPointToRoad(coords.lat, coords.lon);
+                return;
+            }
+            // Otherwise, show popup (default Leaflet behavior)
+        }
+
+        function canRunPathfinding() {
+            if (isDevMode) {
+                alert('Please disable Road Builder mode before running pathfinding algorithms.');
+                return false;
+            }
+            return true;
+        }
+
+/*******************************************************************************
+         * ROAD BUILDER TOOL
+         *******************************************************************************/
+
+        function updateDevModeUI() {
+            const statusDiv = document.getElementById('builderStatus');
+            const statusText = statusDiv.querySelector('.status-text');
+            const pointCounter = document.getElementById('pointCounter');
+            const pointCount = document.getElementById('pointCount');
+            const btnUndo = document.getElementById('btnUndo');
+            const btnClear = document.getElementById('btnClear');
+            const btnFinish = document.getElementById('btnFinish');
+            const outputArea = document.getElementById('outputArea');
+            const copyBtn = document.getElementById('btnCopy');
+            
+            if (isDevMode) {
+                statusDiv.classList.remove('idle');
+                statusDiv.classList.add('drawing');
+                statusText.textContent = 'Mode: Drawing - Click map to trace road';
+                pointCounter.style.display = 'flex';
+                
+                // Disable pathfinding buttons
+                document.getElementById('btnGreedy').disabled = true;
+                document.getElementById('btnAstar').disabled = true;
+                document.getElementById('startNode').disabled = true;
+            } else {
+                statusDiv.classList.remove('drawing');
+                statusDiv.classList.add('idle');
+                statusText.textContent = 'Mode: Idle';
+                pointCounter.style.display = 'none';
+                
+                // Enable pathfinding buttons
+                document.getElementById('btnGreedy').disabled = false;
+                document.getElementById('btnAstar').disabled = false;
+                document.getElementById('startNode').disabled = false;
+            }
+            
+            pointCount.textContent = tempGeometry.length;
+            
+            const hasPoints = tempGeometry.length > 0;
+            const hasMultiplePoints = tempGeometry.length > 1;
+            
+            btnUndo.disabled = !hasPoints;
+            btnClear.disabled = !hasPoints;
+            btnFinish.disabled = !hasMultiplePoints;
+            
+            if (outputArea.textContent && outputArea.textContent.trim() !== '') {
+                copyBtn.style.display = 'block';
+            } else {
+                copyBtn.style.display = 'none';
+            }
+        }
+
+        function enableRoadBuilder() {
+            isDevMode = true;
+            tempGeometry = [];
+            tempMarkers = [];
+            tempPolyline = null;
+            document.getElementById('outputArea').textContent = '';
+            updateDevModeUI();
+            document.getElementById('map').style.cursor = 'crosshair';
+            map.closePopup();
+            console.log('🛠️ Road Builder ENABLED');
+        }
+
+        function disableRoadBuilder() {
+            isDevMode = false;
+            clearRoadBuilder();
+            updateDevModeUI();
+            document.getElementById('map').style.cursor = '';
+            console.log('🛠️ Road Builder DISABLED');
+        }
+
+        function handleRoadBuilderClick(e) {
+            const lat = e.latlng.lat;
+            const lon = e.latlng.lng;
+            addPointToRoad(lat, lon);
+        }
+
+        function addPointToRoad(lat, lon) {
+            tempGeometry.push([lat, lon]);
+            
+            // Create numbered marker
+            const marker = L.marker([lat, lon], {
+                icon: L.divIcon({
+                    className: 'temp-road-marker',
+                    html: `<div style="background-color: #ff9800; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 8px rgba(255, 152, 0, 0.6); position: relative;">
+                        <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 3px; font-size: 10px; white-space: nowrap;">${tempGeometry.length}</div>
+                    </div>`,
+                    iconSize: [12, 12]
+                })
+            }).addTo(map);
+            
+            tempMarkers.push(marker);
+            
+            // Update polyline
+            if (tempGeometry.length > 1) {
+                if (tempPolyline) {
+                    map.removeLayer(tempPolyline);
+                }
+                
+                tempPolyline = L.polyline(tempGeometry, {
+                    color: '#ff9800',
+                    weight: 3,
+                    opacity: 0.8,
+                    dashArray: '10, 5',
+                    lineCap: 'round',
+                    lineJoin: 'round'
+                }).addTo(map);
+            }
+            
+            updateDevModeUI();
+            console.log(`📍 Point ${tempGeometry.length} added: ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+        }
+
+        function undoLastPoint() {
+            if (tempGeometry.length === 0) return;
+            
+            tempGeometry.pop();
+            
+            const lastMarker = tempMarkers.pop();
+            if (lastMarker) {
+                map.removeLayer(lastMarker);
+            }
+            
+            // Redraw polyline
+            if (tempPolyline) {
+                map.removeLayer(tempPolyline);
+                tempPolyline = null;
+            }
+            
+            if (tempGeometry.length > 1) {
+                tempPolyline = L.polyline(tempGeometry, {
+                    color: '#ff9800',
+                    weight: 3,
+                    opacity: 0.8,
+                    dashArray: '10, 5',
+                    lineCap: 'round',
+                    lineJoin: 'round'
+                }).addTo(map);
+            }
+            
+            updateDevModeUI();
+            console.log(`↶ Undid last point. Remaining points: ${tempGeometry.length}`);
+        }
+
+        function clearRoadBuilder() {
+            tempGeometry = [];
+            tempMarkers.forEach(marker => map.removeLayer(marker));
+            tempMarkers = [];
+            if (tempPolyline) {
+                map.removeLayer(tempPolyline);
+                tempPolyline = null;
+            }
+            document.getElementById('outputArea').textContent = '';
+            updateDevModeUI();
+            console.log('✕ Cleared all road builder data');
+        }
+
+        function finishAndExport() {
+            console.log('finishAndExport() called');
+            console.log('tempGeometry:', tempGeometry);
+            
+            if (!isDevMode) {
+                alert('Road Builder mode is not active.');
+                return;
+            }
+            
+            if (tempGeometry.length < 2) {
+                alert(`You need at least 2 points to create a road segment.\nCurrent points: ${tempGeometry.length}\n\nPlease add ${2 - tempGeometry.length} more points.`);
+                return;
+            }
+            
+            try {
+                const formattedArray = formatGeometryOutput(tempGeometry);
+                console.log('Formatted array:', formattedArray);
+                
+                const outputArea = document.getElementById('outputArea');
+                if (!outputArea) {
+                    console.error('Output area not found!');
+                    alert('Error: Output area element not found.');
+                    return;
+                }
+                
+                outputArea.textContent = formattedArray;
+                console.log('Output area updated successfully');
+                
+                selectOutputText();
+                console.log('📊 ROAD GEOMETRY EXPORTED');
+                console.log('═'.repeat(60));
+                console.log(formattedArray);
+                console.log('═'.repeat(60));
+                console.log(`Total Points: ${tempGeometry.length}`);
+                console.log('Raw coordinates:', JSON.stringify(tempGeometry, null, 2));
+                
+                flashSuccessAnimation();
+                updateDevModeUI();
+                showSuccessNotification();
+                
+                console.log('✓ Export completed successfully');
+            } catch (error) {
+                console.error('Error in finishAndExport:', error);
+                alert('An error occurred during export. Check the console for details.');
+            }
+        }
+
+        function formatGeometryOutput(geometry, precision = 5) {
+            let output = '[\n';
+            
+            geometry.forEach((coord, index) => {
+                const [lat, lon] = coord;
+                const isLast = index === geometry.length - 1;
+                const formattedLat = lat.toFixed(precision);
+                const formattedLon = lon.toFixed(precision);
+                
+                output += `    [${formattedLat}, ${formattedLon}]`;
+                
+                if (!isLast) output += ',';
+                
+                // Add contextual comments
+                if (index === 0) {
+                    output += '    // Start point';
+                } else if (isLast) {
+                    output += '    // End point';
+                } else if (index === Math.floor(geometry.length / 2)) {
+                    output += '    // Midpoint';
+                }
+                
+                output += '\n';
+            });
+            
+            output += ']';
+            return output;
+        }
+
+        function copyToClipboard() {
+            const outputArea = document.getElementById('outputArea');
+            const output = outputArea.textContent;
+            
+            if (!output || output.trim() === '') {
+                alert('Nothing to copy. Generate a road path first.');
+                return;
+            }
+            
+            try {
+                navigator.clipboard.writeText(output).then(() => {
+                    showCopySuccess();
+                    console.log('✓ Copied to clipboard successfully');
+                }).catch(err => {
+                    console.error('Clipboard API failed:', err);
+                    fallbackCopy(output);
+                });
+            } catch (err) {
+                console.error('Clipboard API not supported:', err);
+                fallbackCopy(output);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showCopySuccess();
+                    console.log('✓ Fallback copy successful');
+                } else {
+                    throw new Error('execCommand failed');
+                }
+            } catch (err) {
+                console.error('Fallback copy failed:', err);
+                alert('Copy failed. Please select the text manually and press Ctrl+C.');
+            }
+            
+            document.body.removeChild(textarea);
+        }
+
+        function showCopySuccess() {
+            const btn = document.getElementById('btnCopy');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '✓ Copied!';
+            btn.classList.add('copied');
+            btn.style.pointerEvents = 'none';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('copied');
+                btn.style.pointerEvents = '';
+            }, 2500);
+        }
+
+        function selectOutputText() {
+            const outputArea = document.getElementById('outputArea');
+            
+            if (window.getSelection && document.createRange) {
+                const range = document.createRange();
+                range.selectNodeContents(outputArea);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        }
+
+        function flashSuccessAnimation() {
+            if (!tempPolyline) return;
+            
+            const originalColor = tempPolyline.options.color;
+            const originalWeight = tempPolyline.options.weight;
+            const originalOpacity = tempPolyline.options.opacity;
+            
+            const flashSequence = [
+                { color: '#4caf50', weight: 5, opacity: 1, delay: 0 },
+                { color: '#66bb6a', weight: 4, opacity: 0.9, delay: 150 },
+                { color: '#4caf50', weight: 5, opacity: 1, delay: 300 },
+                { color: '#66bb6a', weight: 4, opacity: 0.9, delay: 450 },
+                { color: '#4caf50', weight: 5, opacity: 1, delay: 600 },
+                { color: originalColor, weight: originalWeight, opacity: originalOpacity, delay: 900 }
+            ];
+            
+            flashSequence.forEach(step => {
+                setTimeout(() => {
+                    if (tempPolyline) {
+                        tempPolyline.setStyle({
+                            color: step.color,
+                            weight: step.weight,
+                            opacity: step.opacity
+                        });
+                    }
+                }, step.delay);
+            });
+        }
+
+        function showSuccessNotification() {
+            const statusDiv = document.getElementById('builderStatus');
+            const statusText = statusDiv.querySelector('.status-text');
+            const originalText = statusText.textContent;
+            
+            statusText.textContent = '✓ Exported! Text selected - Press Ctrl+C to copy';
+            statusText.style.color = '#4caf50';
+            statusText.style.fontWeight = '700';
+            
+            setTimeout(() => {
+                statusText.textContent = originalText;
+                statusText.style.color = '';
+                statusText.style.fontWeight = '';
+            }, 4000);
+        }
+
+        function toggleDevPanel() {
+            const panel = document.getElementById('devToolsPanel');
+            const btn = document.getElementById('collapseBtn');
+            
+            panel.classList.toggle('collapsed');
+            btn.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+        }
+
+/*******************************************************************************
+         * EVENT LISTENERS - Properly Attached in JavaScript
+         *******************************************************************************/
+
+        function initializeEventListeners() {
+            // Dev panel collapse/expand
+            const devHeader = document.querySelector('.dev-tools-header');
+            if (devHeader) {
+                devHeader.addEventListener('click', toggleDevPanel);
+            }
+            
+            // Road Builder toggle
+            const roadBuilderToggle = document.getElementById('roadBuilderToggle');
+            if (roadBuilderToggle) {
+                roadBuilderToggle.addEventListener('change', function(e) {
+                    if (e.target.checked) {
+                        if (isAnimating) {
+                            alert('Cannot enable Road Builder while pathfinding animation is running.');
+                            e.target.checked = false;
+                            return;
+                        }
+                        enableRoadBuilder();
+                    } else {
+                        disableRoadBuilder();
+                    }
+                });
+            }
+            
+            // Undo button
+            const btnUndo = document.getElementById('btnUndo');
+            if (btnUndo) {
+                btnUndo.addEventListener('click', function() {
+                    if (!isDevMode || tempGeometry.length === 0) {
+                        console.warn('Cannot undo: no points to remove');
+                        return;
+                    }
+                    undoLastPoint();
+                });
+            }
+            
+            // Clear button
+            const btnClear = document.getElementById('btnClear');
+            if (btnClear) {
+                btnClear.addEventListener('click', function() {
+                    if (!isDevMode || tempGeometry.length === 0) {
+                        console.warn('Cannot clear: no points to remove');
+                        return;
+                    }
+                    if (confirm('Are you sure you want to clear all points?')) {
+                        clearRoadBuilder();
+                    }
+                });
+            }
+            
+            // Finish button
+            const btnFinish = document.getElementById('btnFinish');
+            if (btnFinish) {
+                btnFinish.addEventListener('click', function() {
+                    console.log('Finish Path button clicked...');
+                    console.log('Current geometry points:', tempGeometry.length);
+                    console.log('isDevMode:', isDevMode);
+                    
+                    if (!isDevMode) {
+                        alert('Road Builder is not enabled.');
+                        return;
+                    }
+                    
+                    if (tempGeometry.length < 2) {
+                        alert(`You need at least 2 points to create a road segment.\nCurrent points: ${tempGeometry.length}`);
+                        return;
+                    }
+                    
+                    finishAndExport();
+                });
+            }
+            
+            // Copy button
+            const btnCopy = document.getElementById('btnCopy');
+            if (btnCopy) {
+                btnCopy.addEventListener('click', function() {
+                    console.log('Copy button clicked');
+                    copyToClipboard();
+                });
+            }
+            
+            // Run Greedy button
+            const btnGreedy = document.getElementById('btnGreedy');
+            if (btnGreedy) {
+                btnGreedy.addEventListener('click', runGreedy);
+            }
+            
+            // Run A* button
+            const btnAstar = document.getElementById('btnAstar');
+            if (btnAstar) {
+                btnAstar.addEventListener('click', runAStar);
+            }
+            
+            console.log('✓ Event listeners initialized successfully');
+        }
+
+/*******************************************************************************
+         * INITIALIZATION
+         *******************************************************************************/
+
+        window.onload = function() {
+            console.log('═'.repeat(60));
+            console.log('🗺️ Initializing Surigao City Pathfinding Visualizer v2.1...');
+            console.log('═'.repeat(60));
+            
+            try {
+                initMap();
+                console.log('✓ Map initialized');
+                
+                initializeEventListeners();
+                console.log('✓ Event listeners attached');
+                
+                console.log('✓ Application loaded successfully');
+                console.log('═'.repeat(60));
+                console.log('Features:');
+                console.log('  🔍 Greedy Best-First Search');
+                console.log('  ⭐ A* Search with Edge Relaxation');
+                console.log('  📈 OPTIMIZED MinHeap with Decrease-Key Operation');
+                console.log('  🗺️ Curved Road Geometry Support');
+                console.log('  🛠️ Road Builder Tool for Manual Tracing');
+                console.log('═'.repeat(60));
+            } catch (error) {
+                console.error('Initialization error:', error);
+                alert('Failed to initialize the application. Check the console for details.');
+            }
+        };
+    </script>
+</body>
+</html>
